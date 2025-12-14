@@ -43,19 +43,34 @@ for i in "${!benchmarks[@]}"; do
   echo "Profiling benchmark $((i + 1))/${#benchmarks[@]}: $name"
   rm -rf "$trace_path"
 
+  # `xctrace record --launch` can hang some unsigned binaries in dyld. Instead, record all processes and
+  # run the benchmark normally, then stop the recording once the benchmark exits.
+  xcrun xctrace record \
+    --no-prompt \
+    --template "$TEMPLATE" \
+    --output "$trace_path" \
+    --all-processes \
+    --quiet &
+  xctrace_pid=$!
+  sleep 1
+
+  stop_xctrace() {
+    kill -INT "$xctrace_pid" 2>/dev/null || true
+    wait "$xctrace_pid" 2>/dev/null || true
+  }
+
+  trap stop_xctrace EXIT INT TERM
+
   (
     cd "$OUT_DIR"
-    xcrun xctrace record \
-      --no-prompt \
-      --template "$TEMPLATE" \
-      --output "$trace_path" \
-      --target-stdout - \
-      --launch -- "$BENCH_BIN" "-b=$i" "-t=1" "-r=1"
+    "$BENCH_BIN" "-b=$i" "-t=1" "-r=1"
   )
+
+  stop_xctrace
+  trap - EXIT INT TERM
 
   echo "Wrote: $trace_path"
   echo
 done
 
 echo "Done."
-
