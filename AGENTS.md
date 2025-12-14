@@ -36,3 +36,15 @@ Run:
 ./build-bench/bin/benchmark
 ```
 
+## Profiling (macOS / Instruments Time Profiler)
+If Xcode is installed, `xctrace` can record Instruments traces from the CLI.
+
+Single-threaded, one trace per benchmark (writes into `build/`):
+```sh
+./perf/profile_benchmarks_time_profiler.sh
+```
+
+Open a trace:
+```sh
+open build/profiles/time_profiler/joint_grid.trace
+```
