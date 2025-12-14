@@ -1834,8 +1834,6 @@ void b2SolveContactsTask( int startIndex, int endIndex, b2StepContext* context, 
 			impulseScale = b2ZeroW();
 		}
 
-		b2FloatW totalNormalImpulse = b2ZeroW();
-
 		b2Vec2W dp = { b2SubW( bB.dp.X, bA.dp.X ), b2SubW( bB.dp.Y, bA.dp.Y ) };
 
 		// point1 non-penetration constraint
@@ -1879,8 +1877,6 @@ void b2SolveContactsTask( int startIndex, int endIndex, b2StepContext* context, 
 			b2FloatW impulse = b2SubW( newImpulse, c->normalImpulse1 );
 			c->normalImpulse1 = newImpulse;
 			c->totalNormalImpulse1 = b2AddW( c->totalNormalImpulse1, newImpulse );
-
-			totalNormalImpulse = b2AddW( totalNormalImpulse, newImpulse );
 
 			// Apply contact impulse
 			b2FloatW Px = b2MulW( impulse, c->normal.X );
@@ -1932,8 +1928,6 @@ void b2SolveContactsTask( int startIndex, int endIndex, b2StepContext* context, 
 			b2FloatW impulse = b2SubW( newImpulse, c->normalImpulse2 );
 			c->normalImpulse2 = newImpulse;
 			c->totalNormalImpulse2 = b2AddW( c->totalNormalImpulse2, newImpulse );
-
-			totalNormalImpulse = b2AddW( totalNormalImpulse, newImpulse );
 
 			// Apply contact impulse
 			b2FloatW Px = b2MulW( impulse, c->normal.X );
@@ -2058,6 +2052,7 @@ void b2SolveContactsTask( int startIndex, int endIndex, b2StepContext* context, 
 		{
 			b2FloatW deltaLambda = b2MulW( c->rollingMass, b2SubW( bA.w, bB.w ) );
 			b2FloatW lambda = c->rollingImpulse;
+			b2FloatW totalNormalImpulse = b2AddW( c->normalImpulse1, c->normalImpulse2 );
 			b2FloatW maxLambda = b2MulW( c->rollingResistance, totalNormalImpulse );
 			c->rollingImpulse = b2SymClampW( b2AddW( lambda, deltaLambda ), maxLambda );
 			deltaLambda = b2SubW( c->rollingImpulse, lambda );
