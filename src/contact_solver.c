@@ -1790,8 +1790,11 @@ void b2WarmStartContactsTask( int startIndex, int endIndex, b2StepContext* conte
 			bB.v.Y = b2MulAddW( bB.v.Y, c->invMassB, P.Y );
 		}
 
-		bA.w = b2MulSubW( bA.w, c->invIA, c->rollingImpulse );
-		bB.w = b2MulAddW( bB.w, c->invIB, c->rollingImpulse );
+		if ( b2AllZeroW( c->rollingImpulse ) == false )
+		{
+			bA.w = b2MulSubW( bA.w, c->invIA, c->rollingImpulse );
+			bB.w = b2MulAddW( bB.w, c->invIB, c->rollingImpulse );
+		}
 
 		b2ScatterBodies( states, c->indexA, &bA );
 		b2ScatterBodies( states, c->indexB, &bB );
@@ -2024,6 +2027,7 @@ void b2SolveContactsTask( int startIndex, int endIndex, b2StepContext* context, 
 		}
 
 		// Rolling resistance
+		if ( b2AllZeroW( c->rollingResistance ) == false || b2AllZeroW( c->rollingImpulse ) == false )
 		{
 			b2FloatW deltaLambda = b2MulW( c->rollingMass, b2SubW( bA.w, bB.w ) );
 			b2FloatW lambda = c->rollingImpulse;
@@ -2076,37 +2080,40 @@ void b2ApplyRestitutionTask( int startIndex, int endIndex, b2StepContext* contex
 			b2FloatW mask = b2OrW( b2OrW( mask1, mask2 ), restitutionMask );
 			b2FloatW mass = b2BlendW( c->normalMass1, zero, mask );
 
-			// fixed anchors for Jacobians
-			b2Vec2W rA = c->anchorA1;
-			b2Vec2W rB = c->anchorB1;
+			if ( b2AllZeroW( mass ) == false )
+			{
+				// fixed anchors for Jacobians
+				b2Vec2W rA = c->anchorA1;
+				b2Vec2W rB = c->anchorB1;
 
-			// Relative velocity at contact
-			b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
-			b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
-			b2FloatW vn = b2AddW( b2MulW( dvx, c->normal.X ), b2MulW( dvy, c->normal.Y ) );
+				// Relative velocity at contact
+				b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
+				b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
+				b2FloatW vn = b2AddW( b2MulW( dvx, c->normal.X ), b2MulW( dvy, c->normal.Y ) );
 
-			// Compute normal impulse
-			b2FloatW negImpulse = b2MulW( mass, b2AddW( vn, b2MulW( c->restitution, c->relativeVelocity1 ) ) );
+				// Compute normal impulse
+				b2FloatW negImpulse = b2MulW( mass, b2AddW( vn, b2MulW( c->restitution, c->relativeVelocity1 ) ) );
 
-			// Clamp the accumulated impulse
-			b2FloatW newImpulse = b2MaxW( b2SubW( c->normalImpulse1, negImpulse ), b2ZeroW() );
-			b2FloatW deltaImpulse = b2SubW( newImpulse, c->normalImpulse1 );
-			c->normalImpulse1 = newImpulse;
+				// Clamp the accumulated impulse
+				b2FloatW newImpulse = b2MaxW( b2SubW( c->normalImpulse1, negImpulse ), b2ZeroW() );
+				b2FloatW deltaImpulse = b2SubW( newImpulse, c->normalImpulse1 );
+				c->normalImpulse1 = newImpulse;
 
-			// Add the incremental impulse rather than the full impulse because this is not a sub-step
-			c->totalNormalImpulse1 = b2AddW( c->totalNormalImpulse1, deltaImpulse );
+				// Add the incremental impulse rather than the full impulse because this is not a sub-step
+				c->totalNormalImpulse1 = b2AddW( c->totalNormalImpulse1, deltaImpulse );
 
-			// Apply contact impulse
-			b2FloatW Px = b2MulW( deltaImpulse, c->normal.X );
-			b2FloatW Py = b2MulW( deltaImpulse, c->normal.Y );
+				// Apply contact impulse
+				b2FloatW Px = b2MulW( deltaImpulse, c->normal.X );
+				b2FloatW Py = b2MulW( deltaImpulse, c->normal.Y );
 
-			bA.v.X = b2MulSubW( bA.v.X, c->invMassA, Px );
-			bA.v.Y = b2MulSubW( bA.v.Y, c->invMassA, Py );
-			bA.w = b2MulSubW( bA.w, c->invIA, b2SubW( b2MulW( rA.X, Py ), b2MulW( rA.Y, Px ) ) );
+				bA.v.X = b2MulSubW( bA.v.X, c->invMassA, Px );
+				bA.v.Y = b2MulSubW( bA.v.Y, c->invMassA, Py );
+				bA.w = b2MulSubW( bA.w, c->invIA, b2SubW( b2MulW( rA.X, Py ), b2MulW( rA.Y, Px ) ) );
 
-			bB.v.X = b2MulAddW( bB.v.X, c->invMassB, Px );
-			bB.v.Y = b2MulAddW( bB.v.Y, c->invMassB, Py );
-			bB.w = b2MulAddW( bB.w, c->invIB, b2SubW( b2MulW( rB.X, Py ), b2MulW( rB.Y, Px ) ) );
+				bB.v.X = b2MulAddW( bB.v.X, c->invMassB, Px );
+				bB.v.Y = b2MulAddW( bB.v.Y, c->invMassB, Py );
+				bB.w = b2MulAddW( bB.w, c->invIB, b2SubW( b2MulW( rB.X, Py ), b2MulW( rB.Y, Px ) ) );
+			}
 		}
 
 		// second point non-penetration constraint
@@ -2117,37 +2124,40 @@ void b2ApplyRestitutionTask( int startIndex, int endIndex, b2StepContext* contex
 			b2FloatW mask = b2OrW( b2OrW( mask1, mask2 ), restitutionMask );
 			b2FloatW mass = b2BlendW( c->normalMass2, zero, mask );
 
-			// fixed anchors for Jacobians
-			b2Vec2W rA = c->anchorA2;
-			b2Vec2W rB = c->anchorB2;
+			if ( b2AllZeroW( mass ) == false )
+			{
+				// fixed anchors for Jacobians
+				b2Vec2W rA = c->anchorA2;
+				b2Vec2W rB = c->anchorB2;
 
-			// Relative velocity at contact
-			b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
-			b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
-			b2FloatW vn = b2AddW( b2MulW( dvx, c->normal.X ), b2MulW( dvy, c->normal.Y ) );
+				// Relative velocity at contact
+				b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
+				b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
+				b2FloatW vn = b2AddW( b2MulW( dvx, c->normal.X ), b2MulW( dvy, c->normal.Y ) );
 
-			// Compute normal impulse
-			b2FloatW negImpulse = b2MulW( mass, b2AddW( vn, b2MulW( c->restitution, c->relativeVelocity2 ) ) );
+				// Compute normal impulse
+				b2FloatW negImpulse = b2MulW( mass, b2AddW( vn, b2MulW( c->restitution, c->relativeVelocity2 ) ) );
 
-			// Clamp the accumulated impulse
-			b2FloatW newImpulse = b2MaxW( b2SubW( c->normalImpulse2, negImpulse ), b2ZeroW() );
-			b2FloatW deltaImpulse = b2SubW( newImpulse, c->normalImpulse2 );
-			c->normalImpulse2 = newImpulse;
+				// Clamp the accumulated impulse
+				b2FloatW newImpulse = b2MaxW( b2SubW( c->normalImpulse2, negImpulse ), b2ZeroW() );
+				b2FloatW deltaImpulse = b2SubW( newImpulse, c->normalImpulse2 );
+				c->normalImpulse2 = newImpulse;
 
-			// Add the incremental impulse rather than the full impulse because this is not a sub-step
-			c->totalNormalImpulse2 = b2AddW( c->totalNormalImpulse2, deltaImpulse );
+				// Add the incremental impulse rather than the full impulse because this is not a sub-step
+				c->totalNormalImpulse2 = b2AddW( c->totalNormalImpulse2, deltaImpulse );
 
-			// Apply contact impulse
-			b2FloatW Px = b2MulW( deltaImpulse, c->normal.X );
-			b2FloatW Py = b2MulW( deltaImpulse, c->normal.Y );
+				// Apply contact impulse
+				b2FloatW Px = b2MulW( deltaImpulse, c->normal.X );
+				b2FloatW Py = b2MulW( deltaImpulse, c->normal.Y );
 
-			bA.v.X = b2MulSubW( bA.v.X, c->invMassA, Px );
-			bA.v.Y = b2MulSubW( bA.v.Y, c->invMassA, Py );
-			bA.w = b2MulSubW( bA.w, c->invIA, b2SubW( b2MulW( rA.X, Py ), b2MulW( rA.Y, Px ) ) );
+				bA.v.X = b2MulSubW( bA.v.X, c->invMassA, Px );
+				bA.v.Y = b2MulSubW( bA.v.Y, c->invMassA, Py );
+				bA.w = b2MulSubW( bA.w, c->invIA, b2SubW( b2MulW( rA.X, Py ), b2MulW( rA.Y, Px ) ) );
 
-			bB.v.X = b2MulAddW( bB.v.X, c->invMassB, Px );
-			bB.v.Y = b2MulAddW( bB.v.Y, c->invMassB, Py );
-			bB.w = b2MulAddW( bB.w, c->invIB, b2SubW( b2MulW( rB.X, Py ), b2MulW( rB.Y, Px ) ) );
+				bB.v.X = b2MulAddW( bB.v.X, c->invMassB, Px );
+				bB.v.Y = b2MulAddW( bB.v.Y, c->invMassB, Py );
+				bB.w = b2MulAddW( bB.w, c->invIB, b2SubW( b2MulW( rB.X, Py ), b2MulW( rB.Y, Px ) ) );
+			}
 		}
 
 		b2ScatterBodies( states, c->indexA, &bA );
