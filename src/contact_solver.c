@@ -1612,7 +1612,8 @@ void b2PrepareContactsTask( int startIndex, int endIndex, b2StepContext* context
 				( (float*)&constraint->restitution )[j] = contactSim->restitution;
 				( (float*)&constraint->rollingResistance )[j] = contactSim->rollingResistance;
 				( (float*)&constraint->rollingImpulse )[j] = warmStartScale * manifold->rollingImpulse;
-				bool computeRelativeVelocity = contactSim->restitution != 0.0f;
+				bool computeRelativeVelocity =
+					contactSim->restitution != 0.0f || ( contactSim->simFlags & b2_simEnableHitEvent ) != 0;
 
 				( (float*)&constraint->biasRate )[j] = soft.biasRate;
 				( (float*)&constraint->massScale )[j] = soft.massScale;
