@@ -113,9 +113,14 @@ void b2PrepareOverflowContacts( b2StepContext* context )
 		constraint->invMassB = mB;
 		constraint->invIB = iB;
 
+		if ( constraint->rollingResistance > 0.0f )
 		{
 			float k = iA + iB;
 			constraint->rollingMass = k > 0.0f ? 1.0f / k : 0.0f;
+		}
+		else
+		{
+			constraint->rollingMass = 0.0f;
 		}
 
 		b2Vec2 normal = constraint->normal;
@@ -1560,10 +1565,15 @@ void b2PrepareContactsTask( int startIndex, int endIndex, b2StepContext* context
 				( (float*)&constraint->invIA )[j] = iA;
 				( (float*)&constraint->invIB )[j] = iB;
 
-				{
-					float k = iA + iB;
-					( (float*)&constraint->rollingMass )[j] = k > 0.0f ? 1.0f / k : 0.0f;
-				}
+					if ( contactSim->rollingResistance > 0.0f )
+					{
+						float k = iA + iB;
+						( (float*)&constraint->rollingMass )[j] = k > 0.0f ? 1.0f / k : 0.0f;
+					}
+					else
+					{
+						( (float*)&constraint->rollingMass )[j] = 0.0f;
+					}
 
 				b2Softness soft = contactSoftness;
 				if (indexA == B2_NULL_INDEX || indexB == B2_NULL_INDEX)
