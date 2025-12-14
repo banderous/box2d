@@ -1757,6 +1757,7 @@ void b2WarmStartContactsTask( int startIndex, int endIndex, b2StepContext* conte
 		b2FloatW tangentX = c->normal.Y;
 		b2FloatW tangentY = b2SubW( b2ZeroW(), c->normal.X );
 
+		if ( b2AllZeroW( c->normalImpulse1 ) == false || b2AllZeroW( c->tangentImpulse1 ) == false )
 		{
 			// fixed anchors
 			b2Vec2W rA = c->anchorA1;
