@@ -147,10 +147,17 @@ void b2PrepareOverflowContacts( b2StepContext* context )
 			float kNormal = mA + mB + iA * rnA * rnA + iB * rnB * rnB;
 			cp->normalMass = kNormal > 0.0f ? 1.0f / kNormal : 0.0f;
 
-			float rtA = b2Cross( rA, tangent );
-			float rtB = b2Cross( rB, tangent );
-			float kTangent = mA + mB + iA * rtA * rtA + iB * rtB * rtB;
-			cp->tangentMass = kTangent > 0.0f ? 1.0f / kTangent : 0.0f;
+			if ( constraint->friction != 0.0f )
+			{
+				float rtA = b2Cross( rA, tangent );
+				float rtB = b2Cross( rB, tangent );
+				float kTangent = mA + mB + iA * rtA * rtA + iB * rtB * rtB;
+				cp->tangentMass = kTangent > 0.0f ? 1.0f / kTangent : 0.0f;
+			}
+			else
+			{
+				cp->tangentMass = 0.0f;
+			}
 
 			// Save relative velocity for restitution
 			b2Vec2 vrA = b2Add( vA, b2CrossSV( wA, rA ) );
@@ -1634,10 +1641,17 @@ void b2PrepareContactsTask( int startIndex, int endIndex, b2StepContext* context
 					float kNormal = mA + mB + iA * rnA * rnA + iB * rnB * rnB;
 					( (float*)&constraint->normalMass1 )[j] = kNormal > 0.0f ? 1.0f / kNormal : 0.0f;
 
-					float rtA = b2Cross( rA, tangent );
-					float rtB = b2Cross( rB, tangent );
-					float kTangent = mA + mB + iA * rtA * rtA + iB * rtB * rtB;
-					( (float*)&constraint->tangentMass1 )[j] = kTangent > 0.0f ? 1.0f / kTangent : 0.0f;
+						if ( contactSim->friction != 0.0f )
+						{
+							float rtA = b2Cross( rA, tangent );
+							float rtB = b2Cross( rB, tangent );
+							float kTangent = mA + mB + iA * rtA * rtA + iB * rtB * rtB;
+							( (float*)&constraint->tangentMass1 )[j] = kTangent > 0.0f ? 1.0f / kTangent : 0.0f;
+						}
+						else
+						{
+							( (float*)&constraint->tangentMass1 )[j] = 0.0f;
+						}
 
 					// relative velocity for restitution
 					b2Vec2 vrA = b2Add( vA, b2CrossSV( wA, rA ) );
@@ -1671,10 +1685,17 @@ void b2PrepareContactsTask( int startIndex, int endIndex, b2StepContext* context
 					float kNormal = mA + mB + iA * rnA * rnA + iB * rnB * rnB;
 					( (float*)&constraint->normalMass2 )[j] = kNormal > 0.0f ? 1.0f / kNormal : 0.0f;
 
-					float rtA = b2Cross( rA, tangent );
-					float rtB = b2Cross( rB, tangent );
-					float kTangent = mA + mB + iA * rtA * rtA + iB * rtB * rtB;
-					( (float*)&constraint->tangentMass2 )[j] = kTangent > 0.0f ? 1.0f / kTangent : 0.0f;
+						if ( contactSim->friction != 0.0f )
+						{
+							float rtA = b2Cross( rA, tangent );
+							float rtB = b2Cross( rB, tangent );
+							float kTangent = mA + mB + iA * rtA * rtA + iB * rtB * rtB;
+							( (float*)&constraint->tangentMass2 )[j] = kTangent > 0.0f ? 1.0f / kTangent : 0.0f;
+						}
+						else
+						{
+							( (float*)&constraint->tangentMass2 )[j] = 0.0f;
+						}
 
 					// relative velocity for restitution
 					b2Vec2 vrA = b2Add( vA, b2CrossSV( wA, rA ) );
