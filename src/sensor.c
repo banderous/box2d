@@ -15,6 +15,8 @@
 #include <stddef.h>
 #include <stdlib.h>
 
+#include "dynamic_tree_internal.h"
+
 B2_ARRAY_SOURCE( b2Visitor, b2Visitor )
 B2_ARRAY_SOURCE( b2Sensor, b2Sensor )
 B2_ARRAY_SOURCE( b2SensorTaskContext, b2SensorTaskContext )
@@ -193,9 +195,9 @@ static void b2SensorTask( int startIndex, int endIndex, uint32_t threadIndex, vo
 		b2AABB queryBounds = sensorShape->aabb;
 
 		// Query all trees
-		b2DynamicTree_Query( trees + 0, queryBounds, sensorShape->filter.maskBits, b2SensorQueryCallback, &queryContext );
-		b2DynamicTree_Query( trees + 1, queryBounds, sensorShape->filter.maskBits, b2SensorQueryCallback, &queryContext );
-		b2DynamicTree_Query( trees + 2, queryBounds, sensorShape->filter.maskBits, b2SensorQueryCallback, &queryContext );
+		b2DynamicTree_QueryNoStats( trees + 0, queryBounds, sensorShape->filter.maskBits, b2SensorQueryCallback, &queryContext );
+		b2DynamicTree_QueryNoStats( trees + 1, queryBounds, sensorShape->filter.maskBits, b2SensorQueryCallback, &queryContext );
+		b2DynamicTree_QueryNoStats( trees + 2, queryBounds, sensorShape->filter.maskBits, b2SensorQueryCallback, &queryContext );
 
 		// Sort the overlaps to enable finding begin and end events.
 		qsort( sensor->overlaps2.data, sensor->overlaps2.count, sizeof( b2Visitor ), b2CompareVisitors );

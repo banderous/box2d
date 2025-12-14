@@ -24,6 +24,8 @@
 #include "solver.h"
 #include "solver_set.h"
 
+#include "dynamic_tree_internal.h"
+
 #include "box2d/box2d.h"
 
 #include <float.h>
@@ -2306,7 +2308,7 @@ void b2World_CollideMover( b2WorldId worldId, const b2Capsule* mover, b2QueryFil
 
 	for ( int i = 0; i < b2_bodyTypeCount; ++i )
 	{
-		b2DynamicTree_Query( world->broadPhase.trees + i, aabb, filter.maskBits, TreeCollideCallback, &worldContext );
+		b2DynamicTree_QueryNoStats( world->broadPhase.trees + i, aabb, filter.maskBits, TreeCollideCallback, &worldContext );
 	}
 }
 
@@ -2518,7 +2520,7 @@ void b2World_Explode( b2WorldId worldId, const b2ExplosionDef* explosionDef )
 	aabb.upperBound.x = position.x + ( radius + falloff );
 	aabb.upperBound.y = position.y + ( radius + falloff );
 
-	b2DynamicTree_Query( world->broadPhase.trees + b2_dynamicBody, aabb, maskBits, ExplosionCallback, &explosionContext );
+	b2DynamicTree_QueryNoStats( world->broadPhase.trees + b2_dynamicBody, aabb, maskBits, ExplosionCallback, &explosionContext );
 }
 
 void b2World_RebuildStaticTree( b2WorldId worldId )

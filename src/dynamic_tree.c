@@ -1206,6 +1206,93 @@ b2TreeStats b2DynamicTree_Query( const b2DynamicTree* tree, b2AABB aabb, uint64_
 	return result;
 }
 
+void b2DynamicTree_QueryNoStats( const b2DynamicTree* tree, b2AABB aabb, uint64_t maskBits, b2TreeQueryCallbackFcn* callback,
+								 void* context )
+{
+	if ( tree->nodeCount == 0 )
+	{
+		return;
+	}
+
+	int stack[B2_TREE_STACK_SIZE];
+	int stackCount = 0;
+	stack[stackCount++] = tree->root;
+
+	const b2TreeNode* nodes = tree->nodes;
+
+	// B2_DEFAULT_MASK_BITS == UINT64_MAX is used frequently. Skip the AND in that common case.
+	if ( maskBits == UINT64_MAX )
+	{
+		while ( stackCount > 0 )
+		{
+			int nodeId = stack[--stackCount];
+
+			const b2TreeNode* node = nodes + nodeId;
+
+			if ( b2AABB_Overlaps( node->aabb, aabb ) && node->categoryBits != 0 )
+			{
+				if ( b2IsLeaf( node ) )
+				{
+					// callback to user code with proxy id
+					bool proceed = callback( nodeId, node->userData, context );
+
+					if ( proceed == false )
+					{
+						return;
+					}
+				}
+				else
+				{
+					if ( stackCount < B2_TREE_STACK_SIZE - 1 )
+					{
+						stack[stackCount++] = node->children.child1;
+						stack[stackCount++] = node->children.child2;
+					}
+					else
+					{
+						B2_ASSERT( stackCount < B2_TREE_STACK_SIZE - 1 );
+					}
+				}
+			}
+		}
+
+		return;
+	}
+
+	while ( stackCount > 0 )
+	{
+		int nodeId = stack[--stackCount];
+
+		const b2TreeNode* node = nodes + nodeId;
+
+		if ( b2AABB_Overlaps( node->aabb, aabb ) && ( node->categoryBits & maskBits ) != 0 )
+		{
+			if ( b2IsLeaf( node ) )
+			{
+				// callback to user code with proxy id
+				bool proceed = callback( nodeId, node->userData, context );
+
+				if ( proceed == false )
+				{
+					return;
+				}
+			}
+			else
+			{
+				if ( stackCount < B2_TREE_STACK_SIZE - 1 )
+				{
+					stack[stackCount++] = node->children.child1;
+					stack[stackCount++] = node->children.child2;
+				}
+				else
+				{
+					B2_ASSERT( stackCount < B2_TREE_STACK_SIZE - 1 );
+				}
+			}
+		}
+	}
+}
+
 b2TreeStats b2DynamicTree_QueryAll( const b2DynamicTree* tree, b2AABB aabb, b2TreeQueryCallbackFcn* callback,
 								 void* context )
 {
