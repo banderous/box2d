@@ -1612,6 +1612,7 @@ void b2PrepareContactsTask( int startIndex, int endIndex, b2StepContext* context
 				( (float*)&constraint->restitution )[j] = contactSim->restitution;
 				( (float*)&constraint->rollingResistance )[j] = contactSim->rollingResistance;
 				( (float*)&constraint->rollingImpulse )[j] = warmStartScale * manifold->rollingImpulse;
+				bool computeRelativeVelocity = contactSim->restitution != 0.0f;
 
 				( (float*)&constraint->biasRate )[j] = soft.biasRate;
 				( (float*)&constraint->massScale )[j] = soft.massScale;
@@ -1654,9 +1655,16 @@ void b2PrepareContactsTask( int startIndex, int endIndex, b2StepContext* context
 						}
 
 					// relative velocity for restitution
-					b2Vec2 vrA = b2Add( vA, b2CrossSV( wA, rA ) );
-					b2Vec2 vrB = b2Add( vB, b2CrossSV( wB, rB ) );
-					( (float*)&constraint->relativeVelocity1 )[j] = b2Dot( normal, b2Sub( vrB, vrA ) );
+					if ( computeRelativeVelocity )
+					{
+						b2Vec2 vrA = b2Add( vA, b2CrossSV( wA, rA ) );
+						b2Vec2 vrB = b2Add( vB, b2CrossSV( wB, rB ) );
+						( (float*)&constraint->relativeVelocity1 )[j] = b2Dot( normal, b2Sub( vrB, vrA ) );
+					}
+					else
+					{
+						( (float*)&constraint->relativeVelocity1 )[j] = 0.0f;
+					}
 				}
 
 				int pointCount = manifold->pointCount;
@@ -1698,9 +1706,16 @@ void b2PrepareContactsTask( int startIndex, int endIndex, b2StepContext* context
 						}
 
 					// relative velocity for restitution
-					b2Vec2 vrA = b2Add( vA, b2CrossSV( wA, rA ) );
-					b2Vec2 vrB = b2Add( vB, b2CrossSV( wB, rB ) );
-					( (float*)&constraint->relativeVelocity2 )[j] = b2Dot( normal, b2Sub( vrB, vrA ) );
+					if ( computeRelativeVelocity )
+					{
+						b2Vec2 vrA = b2Add( vA, b2CrossSV( wA, rA ) );
+						b2Vec2 vrB = b2Add( vB, b2CrossSV( wB, rB ) );
+						( (float*)&constraint->relativeVelocity2 )[j] = b2Dot( normal, b2Sub( vrB, vrA ) );
+					}
+					else
+					{
+						( (float*)&constraint->relativeVelocity2 )[j] = 0.0f;
+					}
 				}
 				else
 				{
