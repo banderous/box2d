@@ -41,6 +41,7 @@ typedef struct Benchmark
 
 #define MAX_TASKS 128
 #define THREAD_LIMIT 32
+#define CORE_LIMIT 4
 
 typedef struct TaskData
 {
@@ -147,6 +148,9 @@ static void MinProfile( b2Profile* p1, const b2Profile* p2 )
 
 int main( int argc, char** argv )
 {
+	// Ensure progress is visible while long-running benchmarks execute.
+	setvbuf( stdout, NULL, _IONBF, 0 );
+
 	Benchmark benchmarks[] = {
 		{ "joint_grid", CreateJointGrid, NULL, 500 },
 		{ "large_pyramid", CreateLargePyramid, NULL, 500 },
@@ -198,7 +202,7 @@ int main( int argc, char** argv )
 	float* stepResults = malloc( maxSteps * sizeof( float ) );
 	memset( stepResults, 0, maxSteps * sizeof( float ) );
 
-	int maxThreadCount = GetNumberOfCores();
+	int maxThreadCount = b2MinInt( GetNumberOfCores(), CORE_LIMIT );
 	int runCount = 4;
 	int singleBenchmark = -1;
 	int singleWorkerCount = -1;
@@ -241,11 +245,12 @@ int main( int argc, char** argv )
 		else if ( strcmp( arg, "-h" ) == 0 )
 		{
 			printf( "Usage\n"
-					"-t=<integer>: the maximum number of threads to use\n"
+					"-t=<integer>: the maximum number of threads to use (capped at %d)\n"
 					"-b=<integer>: run a single benchmark\n"
 					"-w=<integer>: run a single worker count\n"
 					"-r=<integer>: number of repeats (default is 4)\n"
-					"-s: record step times\n" );
+					"-s: record step times\n",
+				CORE_LIMIT );
 			exit( 0 );
 		}
 	}
@@ -265,13 +270,14 @@ int main( int argc, char** argv )
 			continue;
 		}
 
+		Benchmark* benchmark = benchmarks + benchmarkIndex;
+		printf( "Running benchmark %d/%d: %s\n", benchmarkIndex + 1, benchmarkCount, benchmark->name );
+
 #ifdef NDEBUG
 		int stepCount = benchmarks[benchmarkIndex].totalStepCount;
 #else
 		int stepCount = 10;
 #endif
-
-		Benchmark* benchmark = benchmarks + benchmarkIndex;
 
 		bool countersAcquired = false;
 
