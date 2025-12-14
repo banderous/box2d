@@ -1751,6 +1751,13 @@ void b2WarmStartContactsTask( int startIndex, int endIndex, b2StepContext* conte
 	for ( int i = startIndex; i < endIndex; ++i )
 	{
 		b2ContactConstraintSIMD* c = constraints + i;
+
+		if ( b2AllZeroW( c->normalImpulse1 ) && b2AllZeroW( c->tangentImpulse1 ) && b2AllZeroW( c->normalImpulse2 ) &&
+			 b2AllZeroW( c->tangentImpulse2 ) && b2AllZeroW( c->rollingImpulse ) )
+		{
+			continue;
+		}
+
 		b2BodyStateW bA = b2GatherBodies( states, c->indexA );
 		b2BodyStateW bB = b2GatherBodies( states, c->indexB );
 
