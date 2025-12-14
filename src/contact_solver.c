@@ -2069,16 +2069,28 @@ void b2ApplyRestitutionTask( int startIndex, int endIndex, b2StepContext* contex
 		// by the calculations below.
 		b2FloatW restitutionMask = b2EqualsW( c->restitution, zero );
 
+		// Determine if any lanes will apply restitution. If not, we can skip the body gathers/scatters.
+		b2FloatW mask1 = b2GreaterThanW( b2AddW( c->relativeVelocity1, threshold ), zero );
+		b2FloatW mask2 = b2EqualsW( c->totalNormalImpulse1, zero );
+		b2FloatW mask = b2OrW( b2OrW( mask1, mask2 ), restitutionMask );
+		b2FloatW mass1 = b2BlendW( c->normalMass1, zero, mask );
+
+		mask1 = b2GreaterThanW( b2AddW( c->relativeVelocity2, threshold ), zero );
+		mask2 = b2EqualsW( c->totalNormalImpulse2, zero );
+		mask = b2OrW( b2OrW( mask1, mask2 ), restitutionMask );
+		b2FloatW mass2 = b2BlendW( c->normalMass2, zero, mask );
+
+		if ( b2AllZeroW( mass1 ) && b2AllZeroW( mass2 ) )
+		{
+			continue;
+		}
+
 		b2BodyStateW bA = b2GatherBodies( states, c->indexA );
 		b2BodyStateW bB = b2GatherBodies( states, c->indexB );
 
 		// first point non-penetration constraint
 		{
-			// Set effective mass to zero if restitution should not be applied
-			b2FloatW mask1 = b2GreaterThanW( b2AddW( c->relativeVelocity1, threshold ), zero );
-			b2FloatW mask2 = b2EqualsW( c->totalNormalImpulse1, zero );
-			b2FloatW mask = b2OrW( b2OrW( mask1, mask2 ), restitutionMask );
-			b2FloatW mass = b2BlendW( c->normalMass1, zero, mask );
+			b2FloatW mass = mass1;
 
 			if ( b2AllZeroW( mass ) == false )
 			{
@@ -2118,11 +2130,7 @@ void b2ApplyRestitutionTask( int startIndex, int endIndex, b2StepContext* contex
 
 		// second point non-penetration constraint
 		{
-			// Set effective mass to zero if restitution should not be applied
-			b2FloatW mask1 = b2GreaterThanW( b2AddW( c->relativeVelocity2, threshold ), zero );
-			b2FloatW mask2 = b2EqualsW( c->totalNormalImpulse2, zero );
-			b2FloatW mask = b2OrW( b2OrW( mask1, mask2 ), restitutionMask );
-			b2FloatW mass = b2BlendW( c->normalMass2, zero, mask );
+			b2FloatW mass = mass2;
 
 			if ( b2AllZeroW( mass ) == false )
 			{
