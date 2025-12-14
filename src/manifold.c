@@ -509,7 +509,7 @@ b2Manifold b2CollideCapsules( const b2Capsule* capsuleA, b2Transform xfA, const 
 
 		manifold.normal = normal;
 		manifold.points[0].anchorA = b2Lerp( c1, c2, 0.5f );
-		manifold.points[0].separation = sqrtf( distanceSquared ) - radius;
+		manifold.points[0].separation = distance - radius;
 		manifold.points[0].id = B2_MAKE_ID( i1, i2 );
 		manifold.pointCount = 1;
 	}
