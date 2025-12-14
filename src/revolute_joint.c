@@ -244,9 +244,23 @@ void b2PrepareRevoluteJoint( b2JointSim* base, b2StepContext* context )
 	// b2Vec2 pf = (xf.p - c) + rot(xf.q, f.p)
 	// pf = xf.p - (xf.p + rot(xf.q, lc)) + rot(xf.q, f.p)
 	// pf = rot(xf.q, f.p - lc)
-	joint->frameA.q = b2MulRot( bodySimA->transform.q, base->localFrameA.q );
+	if ( base->localFrameA.q.s == 0.0f && base->localFrameA.q.c == 1.0f )
+	{
+		joint->frameA.q = bodySimA->transform.q;
+	}
+	else
+	{
+		joint->frameA.q = b2MulRot( bodySimA->transform.q, base->localFrameA.q );
+	}
 	joint->frameA.p = b2RotateVector( bodySimA->transform.q, b2Sub( base->localFrameA.p, bodySimA->localCenter ) );
-	joint->frameB.q = b2MulRot( bodySimB->transform.q, base->localFrameB.q );
+	if ( base->localFrameB.q.s == 0.0f && base->localFrameB.q.c == 1.0f )
+	{
+		joint->frameB.q = bodySimB->transform.q;
+	}
+	else
+	{
+		joint->frameB.q = b2MulRot( bodySimB->transform.q, base->localFrameB.q );
+	}
 	joint->frameB.p = b2RotateVector( bodySimB->transform.q, b2Sub( base->localFrameB.p, bodySimB->localCenter ) );
 
 	// Compute the initial center delta. Incremental position updates are relative to this.
