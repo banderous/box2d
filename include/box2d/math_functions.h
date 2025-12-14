@@ -491,7 +491,13 @@ B2_INLINE float b2RelativeAngle( b2Rot a, b2Rot b )
 /// Convert any angle into the range [-pi, pi]
 B2_INLINE float b2UnwindAngle( float radians )
 {
-	// Assuming this is deterministic
+	// Avoid calling remainderf for the common case where the angle is already in [-pi, pi].
+	// Assuming remainderf is deterministic.
+	if ( -B2_PI <= radians && radians <= B2_PI )
+	{
+		return radians;
+	}
+
 	return remainderf( radians, 2.0f * B2_PI );
 }
 

@@ -323,10 +323,6 @@ void b2SolveRevoluteJoint( b2JointSim* base, b2StepContext* context, bool useBia
 	b2Vec2 vB = stateB->linearVelocity;
 	float wB = stateB->angularVelocity;
 
-	b2Rot qA = b2MulRot( stateA->deltaRotation, joint->frameA.q );
-	b2Rot qB = b2MulRot( stateB->deltaRotation, joint->frameB.q );
-	b2Rot relQ = b2InvMulRot( qA, qB );
-
 	bool fixedRotation = ( iA + iB == 0.0f );
 
 	// Joint angle is needed by multiple constraints (spring/limits). Avoid redundant atan2.
@@ -334,6 +330,9 @@ void b2SolveRevoluteJoint( b2JointSim* base, b2StepContext* context, bool useBia
 	bool computeAngle = fixedRotation == false && ( joint->enableSpring || joint->enableLimit );
 	if ( computeAngle )
 	{
+		b2Rot qA = b2MulRot( stateA->deltaRotation, joint->frameA.q );
+		b2Rot qB = b2MulRot( stateB->deltaRotation, joint->frameB.q );
+		b2Rot relQ = b2InvMulRot( qA, qB );
 		jointAngle = b2Rot_GetAngle( relQ );
 	}
 
