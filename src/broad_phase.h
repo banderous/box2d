@@ -46,6 +46,9 @@ typedef struct b2BroadPhase
 	// todo pairSet can grow quite large on the first time step and remain large
 	b2HashSet pairSet;
 
+	// When all shapes have default mask bits we can skip mask-bit filtering in the pair query.
+	// This avoids per-proxy shape lookups in the common case.
+	int nonDefaultMaskBitsCount;
 } b2BroadPhase;
 
 void b2CreateBroadPhase( b2BroadPhase* bp );

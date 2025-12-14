@@ -929,6 +929,10 @@ void b2CreateShapeProxy( b2Shape* shape, b2BroadPhase* bp, b2BodyType type, b2Tr
 	b2UpdateShapeAABBs( shape, transform, type );
 
 	// Create proxies in the broad-phase.
+	if ( shape->filter.maskBits != B2_DEFAULT_MASK_BITS )
+	{
+		bp->nonDefaultMaskBitsCount += 1;
+	}
 	shape->proxyKey =
 		b2BroadPhase_CreateProxy( bp, type, shape->fatAABB, shape->filter.categoryBits, shape->id, forcePairCreation );
 	B2_ASSERT( B2_PROXY_TYPE( shape->proxyKey ) < b2_bodyTypeCount );
@@ -938,6 +942,11 @@ void b2DestroyShapeProxy( b2Shape* shape, b2BroadPhase* bp )
 {
 	if ( shape->proxyKey != B2_NULL_INDEX )
 	{
+		if ( shape->filter.maskBits != B2_DEFAULT_MASK_BITS )
+		{
+			B2_ASSERT( bp->nonDefaultMaskBitsCount > 0 );
+			bp->nonDefaultMaskBitsCount -= 1;
+		}
 		b2BroadPhase_DestroyProxy( bp, shape->proxyKey );
 		shape->proxyKey = B2_NULL_INDEX;
 	}
@@ -1257,6 +1266,23 @@ void b2Shape_SetFilter( b2ShapeId shapeId, b2Filter filter )
 		 filter.groupIndex == shape->filter.groupIndex )
 	{
 		return;
+	}
+
+	if ( shape->proxyKey != B2_NULL_INDEX && filter.maskBits != shape->filter.maskBits )
+	{
+		b2BroadPhase* bp = &world->broadPhase;
+		if ( shape->filter.maskBits == B2_DEFAULT_MASK_BITS )
+		{
+			if ( filter.maskBits != B2_DEFAULT_MASK_BITS )
+			{
+				bp->nonDefaultMaskBitsCount += 1;
+			}
+		}
+		else if ( filter.maskBits == B2_DEFAULT_MASK_BITS )
+		{
+			B2_ASSERT( bp->nonDefaultMaskBitsCount > 0 );
+			bp->nonDefaultMaskBitsCount -= 1;
+		}
 	}
 
 	// If the category bits change, I need to destroy the proxy because it affects the tree sorting.

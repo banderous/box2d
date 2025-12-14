@@ -42,6 +42,7 @@ void b2CreateBroadPhase( b2BroadPhase* bp )
 	bp->movePairCapacity = 0;
 	b2AtomicStoreInt( &bp->movePairIndex, 0 );
 	bp->pairSet = b2CreateSet( 32 );
+	bp->nonDefaultMaskBitsCount = 0;
 
 	for ( int i = 0; i < b2_bodyTypeCount; ++i )
 	{
@@ -158,6 +159,7 @@ typedef struct b2QueryPairContext
 	b2BodyType queryTreeType;
 	int queryProxyKey;
 	int queryShapeIndex;
+	b2Shape* queryShape;
 } b2QueryPairContext;
 
 // This is called from b2DynamicTree::Query when we are gathering pairs.
@@ -236,8 +238,12 @@ static bool b2PairQueryCallback( int proxyId, uint64_t userData, void* context )
 
 	b2World* world = queryContext->world;
 
-	b2Shape* shapeA = b2ShapeArray_Get( &world->shapes, shapeIdA );
-	b2Shape* shapeB = b2ShapeArray_Get( &world->shapes, shapeIdB );
+	b2Shape* queryShape = queryContext->queryShape;
+	int queryShapeIndex = queryContext->queryShapeIndex;
+	b2Shape* shapeA =
+		( queryShape != NULL && shapeIdA == queryShapeIndex ) ? queryShape : b2ShapeArray_Get( &world->shapes, shapeIdA );
+	b2Shape* shapeB =
+		( queryShape != NULL && shapeIdB == queryShapeIndex ) ? queryShape : b2ShapeArray_Get( &world->shapes, shapeIdB );
 
 	int bodyIdA = shapeA->bodyId;
 	int bodyIdB = shapeB->bodyId;
@@ -351,24 +357,32 @@ static void b2FindPairsTask( int startIndex, int endIndex, uint32_t threadIndex,
 		b2AABB fatAABB = b2DynamicTree_GetAABB( baseTree, proxyId );
 		queryContext.queryShapeIndex = (int)b2DynamicTree_GetUserData( baseTree, proxyId );
 
+		uint64_t maskBits = B2_DEFAULT_MASK_BITS;
+		queryContext.queryShape = NULL;
+		if ( bp->nonDefaultMaskBitsCount > 0 )
+		{
+			// Use the query shape mask bits to avoid returning pairs that will later be rejected
+			// by b2ShouldShapesCollide. This is safe for groupIndex <= 0. For groupIndex > 0
+			// we must query with B2_DEFAULT_MASK_BITS so that always-collide groups don't miss
+			// matches due to mask bits.
+			b2Shape* queryShape = b2ShapeArray_Get( &world->shapes, queryContext.queryShapeIndex );
+			queryContext.queryShape = queryShape;
+			maskBits = queryShape->filter.groupIndex > 0 ? B2_DEFAULT_MASK_BITS : queryShape->filter.maskBits;
+		}
+
 		// Query trees. Only dynamic proxies collide with kinematic and static proxies.
-		// Using B2_DEFAULT_MASK_BITS so that b2Filter::groupIndex works.
 		if ( proxyType == b2_dynamicBody )
 		{
-			// consider using bits = groupIndex > 0 ? B2_DEFAULT_MASK_BITS : maskBits
 			queryContext.queryTreeType = b2_kinematicBody;
-			b2DynamicTree_QueryNoStats( bp->trees + b2_kinematicBody, fatAABB, B2_DEFAULT_MASK_BITS, b2PairQueryCallback,
-										&queryContext );
+			b2DynamicTree_QueryNoStats( bp->trees + b2_kinematicBody, fatAABB, maskBits, b2PairQueryCallback, &queryContext );
 
 			queryContext.queryTreeType = b2_staticBody;
-			b2DynamicTree_QueryNoStats( bp->trees + b2_staticBody, fatAABB, B2_DEFAULT_MASK_BITS, b2PairQueryCallback,
-										&queryContext );
+			b2DynamicTree_QueryNoStats( bp->trees + b2_staticBody, fatAABB, maskBits, b2PairQueryCallback, &queryContext );
 		}
 
 		// All proxies collide with dynamic proxies
-		// Using B2_DEFAULT_MASK_BITS so that b2Filter::groupIndex works.
 		queryContext.queryTreeType = b2_dynamicBody;
-		b2DynamicTree_QueryNoStats( bp->trees + b2_dynamicBody, fatAABB, B2_DEFAULT_MASK_BITS, b2PairQueryCallback, &queryContext );
+		b2DynamicTree_QueryNoStats( bp->trees + b2_dynamicBody, fatAABB, maskBits, b2PairQueryCallback, &queryContext );
 	}
 
 	b2TracyCZoneEnd( pair_task );
