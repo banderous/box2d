@@ -4,6 +4,7 @@
 #pragma once
 
 #include "array.h"
+#include "bitset.h"
 #include "table.h"
 
 #include "box2d/collision.h"
@@ -27,12 +28,10 @@ typedef struct b2BroadPhase
 {
 	b2DynamicTree trees[b2_bodyTypeCount];
 
-	// The move set and array are used to track shapes that have moved significantly
+	// The move bits and array are used to track shapes that have moved significantly
 	// and need a pair query for new contacts. The array has a deterministic order.
-	// todo perhaps just a move set?
-	// todo implement a 32bit hash set for faster lookup
-	// todo moveSet can grow quite large on the first time step and remain large
-	b2HashSet moveSet;
+	// The per-tree bit sets provide fast membership tests during pair finding.
+	b2BitSet moveBits[b2_bodyTypeCount];
 	b2IntArray moveArray;
 
 	// These are the results from the pair query and are used to create new contacts
@@ -71,12 +70,21 @@ void b2ValidateNoEnlarged( const b2BroadPhase* bp );
 
 // This is what triggers new contact pairs to be created
 // Warning: this must be called in deterministic order
-static inline void b2BufferMove( b2BroadPhase* bp, int queryProxy )
+static inline void b2BufferMove( b2BroadPhase* bp, int proxyKey )
 {
-	// Adding 1 because 0 is the sentinel
-	bool alreadyAdded = b2AddKey( &bp->moveSet, queryProxy + 1 );
-	if ( alreadyAdded == false )
+	int typeIndex = B2_PROXY_TYPE( proxyKey );
+	int proxyId = B2_PROXY_ID( proxyKey );
+
+	if ( b2GetBit( bp->moveBits + typeIndex, (uint32_t)proxyId ) == false )
 	{
-		b2IntArray_Push( &bp->moveArray, queryProxy );
+		b2SetBitGrow( bp->moveBits + typeIndex, (uint32_t)proxyId );
+		b2IntArray_Push( &bp->moveArray, proxyKey );
 	}
+}
+
+static inline bool b2IsProxyBuffered( const b2BroadPhase* bp, int proxyKey )
+{
+	int typeIndex = B2_PROXY_TYPE( proxyKey );
+	int proxyId = B2_PROXY_ID( proxyKey );
+	return b2GetBit( bp->moveBits + typeIndex, (uint32_t)proxyId );
 }
