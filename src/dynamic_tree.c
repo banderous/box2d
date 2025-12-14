@@ -4,6 +4,7 @@
 #include "aabb.h"
 #include "constants.h"
 #include "core.h"
+#include "dynamic_tree_internal.h"
 
 #include "box2d/collision.h"
 #include "box2d/math_functions.h"
@@ -1607,25 +1608,31 @@ static int b2PartitionMid( int* indices, b2Vec2* centers, int count )
 		return count / 2;
 	}
 
-	b2Vec2 lowerBound = centers[0];
-	b2Vec2 upperBound = centers[0];
+	float lowerX = centers[0].x;
+	float lowerY = centers[0].y;
+	float upperX = centers[0].x;
+	float upperY = centers[0].y;
 
 	for ( int i = 1; i < count; ++i )
 	{
-		lowerBound = b2Min( lowerBound, centers[i] );
-		upperBound = b2Max( upperBound, centers[i] );
+		float x = centers[i].x;
+		float y = centers[i].y;
+		lowerX = b2MinFloat( lowerX, x );
+		lowerY = b2MinFloat( lowerY, y );
+		upperX = b2MaxFloat( upperX, x );
+		upperY = b2MaxFloat( upperY, y );
 	}
 
-	b2Vec2 d = b2Sub( upperBound, lowerBound );
-	b2Vec2 c = { 0.5f * ( lowerBound.x + upperBound.x ), 0.5f * ( lowerBound.y + upperBound.y ) };
+	float dx = upperX - lowerX;
+	float dy = upperY - lowerY;
 
 	// Partition longest axis using the Hoare partition scheme
 	// https://en.wikipedia.org/wiki/Quicksort
 	// https://nicholasvadivelu.com/2021/01/11/array-partition/
 	int i1 = 0, i2 = count;
-	if ( d.x > d.y )
+	if ( dx > dy )
 	{
-		float pivot = c.x;
+		float pivot = 0.5f * ( lowerX + upperX );
 
 		while ( i1 < i2 )
 		{
@@ -1662,7 +1669,7 @@ static int b2PartitionMid( int* indices, b2Vec2* centers, int count )
 	}
 	else
 	{
-		float pivot = c.y;
+		float pivot = 0.5f * ( lowerY + upperY );
 
 		while ( i1 < i2 )
 		{
