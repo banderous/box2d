@@ -1773,6 +1773,7 @@ void b2WarmStartContactsTask( int startIndex, int endIndex, b2StepContext* conte
 			bB.v.Y = b2MulAddW( bB.v.Y, c->invMassB, P.Y );
 		}
 
+		if ( b2AllZeroW( c->normalImpulse2 ) == false || b2AllZeroW( c->tangentImpulse2 ) == false )
 		{
 			// fixed anchors
 			b2Vec2W rA = c->anchorA2;
@@ -1892,6 +1893,7 @@ void b2SolveContactsTask( int startIndex, int endIndex, b2StepContext* context, 
 		}
 
 		// second point non-penetration constraint
+		if ( b2AllZeroW( c->normalMass2 ) == false )
 		{
 			// moving anchors for current separation
 			b2Vec2W rsA = b2RotateVectorW( bA.dq, c->anchorA2 );
@@ -1984,6 +1986,7 @@ void b2SolveContactsTask( int startIndex, int endIndex, b2StepContext* context, 
 		}
 
 		// second point friction constraint
+		if ( b2AllZeroW( c->tangentMass2 ) == false )
 		{
 			// fixed anchors for Jacobians
 			b2Vec2W rA = c->anchorA2;
