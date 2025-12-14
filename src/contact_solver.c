@@ -1948,36 +1948,51 @@ void b2SolveContactsTask( int startIndex, int endIndex, b2StepContext* context, 
 			bB.w = b2MulAddW( bB.w, c->invIB, b2SubW( b2MulW( rB.X, Py ), b2MulW( rB.Y, Px ) ) );
 		}
 
-		b2FloatW tangentX = c->normal.Y;
-		b2FloatW tangentY = b2SubW( b2ZeroW(), c->normal.X );
+			b2FloatW tangentX = c->normal.Y;
+			b2FloatW tangentY = b2SubW( b2ZeroW(), c->normal.X );
 
-		// point 1 friction constraint
-		{
-			// fixed anchors for Jacobians
-			b2Vec2W rA = c->anchorA1;
-			b2Vec2W rB = c->anchorB1;
+			bool noFriction = b2AllZeroW( c->friction );
 
-			// Relative velocity at contact
-			b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
-			b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
-			b2FloatW vt = b2AddW( b2MulW( dvx, tangentX ), b2MulW( dvy, tangentY ) );
+			// point 1 friction constraint
+			if ( noFriction == false || b2AllZeroW( c->tangentImpulse1 ) == false )
+			{
+				// fixed anchors for Jacobians
+				b2Vec2W rA = c->anchorA1;
+				b2Vec2W rB = c->anchorB1;
 
-			// Tangent speed (conveyor belt)
-			vt = b2SubW( vt, c->tangentSpeed );
+				b2FloatW impulse;
+				if ( noFriction )
+				{
+					// maxFriction == 0, so the friction impulse is always zero regardless of vt.
+					impulse = b2SubW( b2ZeroW(), c->tangentImpulse1 );
+					c->tangentImpulse1 = b2ZeroW();
+				}
+				else
+				{
+					// Relative velocity at contact
+					b2FloatW dvx =
+						b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
+					b2FloatW dvy =
+						b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
+					b2FloatW vt = b2AddW( b2MulW( dvx, tangentX ), b2MulW( dvy, tangentY ) );
 
-			// Compute tangent force
-			b2FloatW negImpulse = b2MulW( c->tangentMass1, vt );
+					// Tangent speed (conveyor belt)
+					vt = b2SubW( vt, c->tangentSpeed );
 
-			// Clamp the accumulated force
-			b2FloatW maxFriction = b2MulW( c->friction, c->normalImpulse1 );
-			b2FloatW newImpulse = b2SubW( c->tangentImpulse1, negImpulse );
-			newImpulse = b2MaxW( b2SubW( b2ZeroW(), maxFriction ), b2MinW( newImpulse, maxFriction ) );
-			b2FloatW impulse = b2SubW( newImpulse, c->tangentImpulse1 );
-			c->tangentImpulse1 = newImpulse;
+					// Compute tangent force
+					b2FloatW negImpulse = b2MulW( c->tangentMass1, vt );
 
-			// Apply contact impulse
-			b2FloatW Px = b2MulW( impulse, tangentX );
-			b2FloatW Py = b2MulW( impulse, tangentY );
+					// Clamp the accumulated force
+					b2FloatW maxFriction = b2MulW( c->friction, c->normalImpulse1 );
+					b2FloatW newImpulse = b2SubW( c->tangentImpulse1, negImpulse );
+					newImpulse = b2MaxW( b2SubW( b2ZeroW(), maxFriction ), b2MinW( newImpulse, maxFriction ) );
+					impulse = b2SubW( newImpulse, c->tangentImpulse1 );
+					c->tangentImpulse1 = newImpulse;
+				}
+
+				// Apply contact impulse
+				b2FloatW Px = b2MulW( impulse, tangentX );
+				b2FloatW Py = b2MulW( impulse, tangentY );
 
 			bA.v.X = b2MulSubW( bA.v.X, c->invMassA, Px );
 			bA.v.Y = b2MulSubW( bA.v.Y, c->invMassA, Py );
@@ -1985,37 +2000,49 @@ void b2SolveContactsTask( int startIndex, int endIndex, b2StepContext* context, 
 
 			bB.v.X = b2MulAddW( bB.v.X, c->invMassB, Px );
 			bB.v.Y = b2MulAddW( bB.v.Y, c->invMassB, Py );
-			bB.w = b2MulAddW( bB.w, c->invIB, b2SubW( b2MulW( rB.X, Py ), b2MulW( rB.Y, Px ) ) );
-		}
+				bB.w = b2MulAddW( bB.w, c->invIB, b2SubW( b2MulW( rB.X, Py ), b2MulW( rB.Y, Px ) ) );
+			}
 
-		// second point friction constraint
-		if ( b2AllZeroW( c->tangentMass2 ) == false )
-		{
-			// fixed anchors for Jacobians
-			b2Vec2W rA = c->anchorA2;
-			b2Vec2W rB = c->anchorB2;
+			// second point friction constraint
+			if ( b2AllZeroW( c->tangentMass2 ) == false && ( noFriction == false || b2AllZeroW( c->tangentImpulse2 ) == false ) )
+			{
+				// fixed anchors for Jacobians
+				b2Vec2W rA = c->anchorA2;
+				b2Vec2W rB = c->anchorB2;
 
-			// Relative velocity at contact
-			b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
-			b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
-			b2FloatW vt = b2AddW( b2MulW( dvx, tangentX ), b2MulW( dvy, tangentY ) );
+				b2FloatW impulse;
+				if ( noFriction )
+				{
+					// maxFriction == 0, so the friction impulse is always zero regardless of vt.
+					impulse = b2SubW( b2ZeroW(), c->tangentImpulse2 );
+					c->tangentImpulse2 = b2ZeroW();
+				}
+				else
+				{
+					// Relative velocity at contact
+					b2FloatW dvx =
+						b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
+					b2FloatW dvy =
+						b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
+					b2FloatW vt = b2AddW( b2MulW( dvx, tangentX ), b2MulW( dvy, tangentY ) );
 
-			// Tangent speed (conveyor belt)
-			vt = b2SubW( vt, c->tangentSpeed );
+					// Tangent speed (conveyor belt)
+					vt = b2SubW( vt, c->tangentSpeed );
 
-			// Compute tangent force
-			b2FloatW negImpulse = b2MulW( c->tangentMass2, vt );
+					// Compute tangent force
+					b2FloatW negImpulse = b2MulW( c->tangentMass2, vt );
 
-			// Clamp the accumulated force
-			b2FloatW maxFriction = b2MulW( c->friction, c->normalImpulse2 );
-			b2FloatW newImpulse = b2SubW( c->tangentImpulse2, negImpulse );
-			newImpulse = b2MaxW( b2SubW( b2ZeroW(), maxFriction ), b2MinW( newImpulse, maxFriction ) );
-			b2FloatW impulse = b2SubW( newImpulse, c->tangentImpulse2 );
-			c->tangentImpulse2 = newImpulse;
+					// Clamp the accumulated force
+					b2FloatW maxFriction = b2MulW( c->friction, c->normalImpulse2 );
+					b2FloatW newImpulse = b2SubW( c->tangentImpulse2, negImpulse );
+					newImpulse = b2MaxW( b2SubW( b2ZeroW(), maxFriction ), b2MinW( newImpulse, maxFriction ) );
+					impulse = b2SubW( newImpulse, c->tangentImpulse2 );
+					c->tangentImpulse2 = newImpulse;
+				}
 
-			// Apply contact impulse
-			b2FloatW Px = b2MulW( impulse, tangentX );
-			b2FloatW Py = b2MulW( impulse, tangentY );
+				// Apply contact impulse
+				b2FloatW Px = b2MulW( impulse, tangentX );
+				b2FloatW Py = b2MulW( impulse, tangentY );
 
 			bA.v.X = b2MulSubW( bA.v.X, c->invMassA, Px );
 			bA.v.Y = b2MulSubW( bA.v.Y, c->invMassA, Py );
